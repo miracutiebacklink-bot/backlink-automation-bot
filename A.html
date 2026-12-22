@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact Book</title>
+<meta name="claude:search" content="A small Contact Book website that opens on its login page, with a navigation bar, a home page, a searchable contacts list, an add-contact form, a login page and a sign-up page. Purple, pink and blue gradient design with frosted glass cards. Forms have validation and it works on phones and desktops.">
+<style>
+:root{--purple:#7c3aed;--pink:#ec4899;--blue:#3b82f6;--ink:#1e1b4b;--muted:#6b7280;--err:#e11d48;--ok:#059669}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);min-height:100vh;background:linear-gradient(135deg,#4c1d95 0%,#7c3aed 30%,#ec4899 65%,#3b82f6 100%);background-attachment:fixed}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 28px;background:rgba(30,27,75,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.15)}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:1.15rem;text-decoration:none}
+.brand-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--pink),var(--blue))}
+.menu{display:flex;align-items:center;gap:6px;list-style:none;margin:0;padding:0}
+.menu a{display:block;padding:8px 14px;border-radius:999px;color:rgba(255,255,255,.85);text-decoration:none;font-size:.95rem;font-weight:500;transition:background .2s,color .2s}
+.menu a:hover{background:rgba(255,255,255,.15);color:#fff}
+.menu a.active{background:#fff;color:var(--purple);font-weight:600}
+.menu a:focus-visible,.brand:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.chip{color:#fff;font-size:.85rem;background:rgba(255,255,255,.18);padding:6px 12px;border-radius:999px}
+.burger{display:none;background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:10px;padding:8px 10px;cursor:pointer;font-size:1.1rem;line-height:1}
+@media (max-width:700px){
+ .nav{padding:12px 16px;flex-wrap:wrap}
+ .burger{display:block}
+ .menu{display:none;width:100%;flex-direction:column;align-items:stretch;padding-top:8px}
+ .menu.open{display:flex}
+ .menu a{padding:12px 14px;border-radius:12px}
+ .chip{align-self:flex-start;margin-bottom:4px}
+}
+</style>
+<header class="nav">
+  <a class="brand" href="#home" aria-label="Contact Book home">
+    <span class="brand-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2V4z"/><circle cx="11" cy="10" r="2.3"/><path d="M7.5 16c.6-1.8 2-2.6 3.5-2.6s2.9.8 3.5 2.6"/><path d="M20 8v3M20 14v3"/></svg>
+    </span>
+    Contact Book
+  </a>
+  <button class="burger" id="burger" aria-label="Toggle menu" aria-expanded="false" aria-controls="menu">&#9776;</button>
+  <ul class="menu" id="menu">
+    <li id="chipWrap" hidden><span class="chip" id="chip"></span></li>
+    <li><a href="#home" data-route="home">Home</a></li>
+    <li><a href="#contacts" data-route="contacts">Contacts</a></li>
+    <li><a href="#add" data-route="add">Add Contact</a></li>
+    <li><a href="#login" data-route="login" id="loginLink">Login</a></li>
+  </ul>
+</header>
+
+<style>
+main{padding:36px 16px 60px;min-height:calc(100vh - 66px)}
+.wrap{max-width:960px;margin:0 auto}
+.card{background:rgba(255,255,255,.94);border-radius:24px;padding:36px;box-shadow:0 25px 60px rgba(30,27,75,.35);position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:linear-gradient(90deg,var(--purple),var(--pink),var(--blue))}
+.narrow{max-width:440px;margin:24px auto 0}
+h1{margin:0 0 6px;font-size:1.7rem;letter-spacing:-.02em}
+h2{margin:0 0 4px;font-size:1.5rem}
+.sub{margin:0 0 26px;color:var(--muted);font-size:.98rem}
+.center{text-align:center}
+.field{margin-bottom:18px}
+label{display:block;margin-bottom:6px;font-weight:600;font-size:.9rem}
+.control{position:relative;display:flex;align-items:center}
+.control svg.lead{position:absolute;left:14px;width:18px;height:18px;color:#9ca3af;pointer-events:none}
+input,select{width:100%;font:inherit;font-size:1rem;padding:13px 14px 13px 42px;border:2px solid #e5e7eb;border-radius:14px;background:#fff;color:var(--ink);transition:border-color .2s,box-shadow .2s}
+input.pw{padding-right:76px}
+input:focus,select:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 4px rgba(124,58,237,.15)}
+input.invalid{border-color:var(--err);box-shadow:0 0 0 4px rgba(225,29,72,.1)}
+input.valid{border-color:var(--ok)}
+.toggle{position:absolute;right:8px;border:none;background:#f3e8ff;color:var(--purple);font:inherit;font-size:.8rem;font-weight:600;padding:7px 12px;border-radius:10px;cursor:pointer}
+.toggle:hover{background:#e9d5ff}
+.toggle:focus-visible,.linkbtn:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+.msg{min-height:1.2em;margin:6px 2px 0;font-size:.83rem;color:var(--err)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-4px 0 22px;font-size:.9rem;flex-wrap:wrap}
+.check{display:flex;align-items:center;gap:8px;color:var(--muted);cursor:pointer;margin:0;font-weight:400}
+.check input{width:16px;height:16px;padding:0;accent-color:var(--purple)}
+.linkbtn{background:none;border:none;padding:0;font:inherit;color:var(--purple);font-weight:600;cursor:pointer;text-decoration:none}
+.linkbtn:hover{text-decoration:underline;color:var(--pink)}
+.btn{display:inline-block;width:100%;border:none;cursor:pointer;font:inherit;font-weight:700;font-size:1.05rem;color:#fff;text-align:center;text-decoration:none;padding:14px 22px;border-radius:14px;background:linear-gradient(90deg,var(--purple),var(--pink),var(--blue));background-size:200% 100%;background-position:0 0;box-shadow:0 10px 24px rgba(236,72,153,.35);transition:background-position .5s,transform .15s}
+.btn:hover{background-position:100% 0;transform:translateY(-1px)}
+.btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.btn[disabled]{opacity:.75;cursor:progress}
+.btn.auto{width:auto}
+.btn.ghost{background:#f3e8ff;color:var(--purple);box-shadow:none}
+.alt{margin:22px 0 0;text-align:center;color:var(--muted);font-size:.95rem}
+.banner{display:none;margin-bottom:20px;padding:12px 14px;border-radius:12px;font-size:.92rem;font-weight:500}
+.banner.show{display:block}
+.banner.error{background:#ffe4e6;color:#9f1239}
+.banner.success{background:#d1fae5;color:#065f46}
+.banner.info{background:#ede9fe;color:#5b21b6}
+.note{margin:18px 0 0;text-align:center;font-size:.76rem;color:#9ca3af}
+.avatar{width:64px;height:64px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--purple),var(--pink));box-shadow:0 10px 24px rgba(124,58,237,.4)}
+/* home */
+.hero{display:grid;gap:18px;padding:12px 0 6px}
+.hero h1{font-size:2.2rem}
+.actions{display:flex;gap:12px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:26px}
+.stat{padding:18px;border-radius:18px;background:linear-gradient(135deg,#f5f3ff,#fdf2f8)}
+.stat b{display:block;font-size:1.8rem;color:var(--purple)}
+.stat span{color:var(--muted);font-size:.9rem}
+/* contacts */
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:22px}
+.search{flex:1 1 240px;max-width:420px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.person{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1px solid #eee;border-radius:18px;background:#fff}
+.ini{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;background:linear-gradient(135deg,var(--purple),var(--blue))}
+.person:nth-child(3n+2) .ini{background:linear-gradient(135deg,var(--pink),var(--purple))}
+.person:nth-child(3n) .ini{background:linear-gradient(135deg,var(--blue),var(--pink))}
+.person h3{margin:0 0 2px;font-size:1.05rem}
+.person p{margin:0;color:var(--muted);font-size:.88rem;overflow-wrap:anywhere}
+.tag{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;background:#ede9fe;color:var(--purple);font-size:.75rem;font-weight:600}
+.del{margin-left:auto;border:none;background:none;color:#9ca3af;font-size:1.2rem;cursor:pointer;line-height:1;padding:2px 6px;border-radius:8px}
+.del:hover{color:var(--err);background:#ffe4e6}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+@media (max-width:480px){.card{padding:28px 20px;border-radius:20px}h1{font-size:1.5rem}.hero h1{font-size:1.8rem}}
+</style>
+
+<main>
+<div class="wrap">
+
+<!-- HOME -->
+<section id="view-home" data-view="home" hidden>
+  <div class="card">
+    <div class="hero">
+      <h1>Keep everyone you know in one place.</h1>
+      <p class="sub" style="margin:0">Add contacts, search them in a second and keep your address book tidy.</p>
+      <div class="actions">
+        <a class="btn auto" href="#contacts">View Contacts</a>
+        <a class="btn auto ghost" href="#add">Add a Contact</a>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="statTotal">0</b><span>Total contacts</span></div>
+      <div class="stat"><b id="statFav">0</b><span>Family</span></div>
+      <div class="stat"><b id="statWork">0</b><span>Work</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACTS -->
+<section id="view-contacts" data-view="contacts" hidden>
+  <div class="card">
+    <div class="bar">
+      <div>
+        <h2>Contacts</h2>
+        <p class="sub" style="margin:0" id="countText"></p>
+      </div>
+      <div class="control search">
+        <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Search by name, phone or email" aria-label="Search contacts">
+      </div>
+      <a class="btn auto" href="#add">+ Add</a>
+    </div>
+    <div class="grid" id="list"></div>
+    <p class="note">The first four contacts are sample data. Delete them any time.</p>
+  </div>
+</section>
+
+<!-- ADD CONTACT -->
+<section id="view-add" data-view="add" hidden>
+  <div class="card narrow">
+    <h2 class="center">Add Contact</h2>
+    <p class="sub center">Name and phone are required.</p>
+    <form id="addForm" novalidate>
+      <div class="field"><label for="c-name">Full name</label>
+        <div class="control"><svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.2-6.5 8-6.5s7 2 8 6.5"/></svg>
+        <input id="c-name" type="text" placeholder="e.g. Ayesha Khan" autocomplete="off"></div><p class="msg" id="c-name-msg"></p></div>
+      <div class="field"><label for="c-phone">Phone</label>
+        <div class="control"><svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
+        <input id="c-phone" type="tel" placeholder="+92 300 1234567" autocomplete="off"></div><p class="msg" id="c-phone-msg"></p></div>
+      <div class="field"><label for="c-email">Email (optional)</label>
+        <div class="control"><svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        <input id="c-email" type="email" placeholder="name@example.com" autocomplete="off"></div><p class="msg" id="c-email-msg"></p></div>
+      <div class="field"><label for="c-group">Group</label>
+        <div class="control"><select id="c-group" style="padding-left:14px"><option>Friends</option><option>Family</option><option>Work</option><option>Other</option></select></div></div>
+      <button type="submit" class="btn">Save Contact</button>
+    </form>
+  </div>
+</section>
+
+<!-- LOGIN -->
+<section id="view-login" data-view="login" hidden>
+  <div class="card narrow">
+    <div class="avatar" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.2-6.5 8-6.5s7 2 8 6.5"/></svg></div>
+    <h1 class="center">Welcome back</h1>
+    <p class="sub center">Log in to manage your contacts.</p>
+    <div id="loginBanner" class="banner" role="status" aria-live="polite"></div>
+    <form id="loginForm" novalidate>
+      <div class="field"><label for="username">Username</label>
+        <div class="control"><svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.2-6.5 8-6.5s7 2 8 6.5"/></svg>
+        <input id="username" type="text" autocomplete="username" placeholder="Enter your username" autocapitalize="none" spellcheck="false"></div><p class="msg" id="username-msg"></p></div>
+      <div class="field"><label for="password">Password</label>
+        <div class="control"><svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <input id="password" class="pw" type="password" autocomplete="current-password" placeholder="Enter your password">
+        <button type="button" class="toggle" data-toggle="password" aria-pressed="false" aria-controls="password">Show</button></div><p class="msg" id="password-msg"></p></div>
+      <div class="row">
+        <label class="check" for="remember"><input type="checkbox" id="remember"> Remember me</label>
+        <button type="button" class="linkbtn" id="forgot">Forgot Password?</button>
+      </div>
+      <button type="submit" class="btn" id="loginBtn">Login</button>
+    </form>
+    <p class="alt">Don't have an account? <a class="linkbtn" href="#signup">Sign Up</a></p>
+    <p class="note">Demo: any valid username and password will log you in. No real accounts yet.</p>
+  </div>
+</section>
+
+<!-- SIGN UP -->
+<section id="view-signup" data-view="signup" hidden>
+  <div class="card narrow">
+    <h1 class="center">Create account</h1>
+    <p class="sub center">Join Contact Book in a few seconds.</p>
+    <div id="signupBanner" class="banner" role="status" aria-live="polite"></div>
+    <form id="signupForm" novalidate>
+      <div class="field"><label for="su-user">Username</label>
+        <div class="control"><svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.2-6.5 8-6.5s7 2 8 6.5"/></svg>
+        <input id="su-user" type="text" autocomplete="username" placeholder="Choose a username" autocapitalize="none" spellcheck="false"></div><p class="msg" id="su-user-msg"></p></div>
+      <div class="field"><label for="su-pass">Password</label>
+        <div class="control"><svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <input id="su-pass" class="pw" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+        <button type="button" class="toggle" data-toggle="su-pass" aria-pressed="false" aria-controls="su-pass">Show</button></div><p class="msg" id="su-pass-msg"></p></div>
+      <div class="field"><label for="su-confirm">Confirm password</label>
+        <div class="control"><svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <input id="su-confirm" class="pw" type="password" autocomplete="new-password" placeholder="Repeat your password">
+        <button type="button" class="toggle" data-toggle="su-confirm" aria-pressed="false" aria-controls="su-confirm">Show</button></div><p class="msg" id="su-confirm-msg"></p></div>
+      <button type="submit" class="btn">Sign Up</button>
+    </form>
+    <p class="alt">Already have an account? <a class="linkbtn" href="#login">Login</a></p>
+  </div>
+</section>
+
+</div>
+</main>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var me=null; // logged-in username (in memory only; no password is ever kept)
+
+  /* ---------- helpers ---------- */
+  function setState(input,msgId,error){
+    $(msgId).textContent=error||'';
+    input.classList.toggle('invalid',!!error);
+    input.classList.toggle('valid',!error&&input.value!=='');
+    input.setAttribute('aria-invalid',error?'true':'false');
+  }
+  function banner(id,type,text){var b=$(id);b.className='banner show '+type;b.textContent=text}
+  function clearBanner(id){$(id).className='banner'}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function live(input,check){
+    input.addEventListener('blur',check);
+    input.addEventListener('input',function(){if(input.classList.contains('invalid'))check()});
+  }
+
+  /* ---------- storage (contacts only; light, per-browser) ---------- */
+  var KEY='contactbook.contacts.v1';
+  var sample=[
+    {id:1,name:'Ayesha Khan',phone:'+92 300 1112233',email:'ayesha@example.com',group:'Friends'},
+    {id:2,name:'Bilal Ahmed',phone:'+92 321 4455667',email:'bilal@example.com',group:'Work'},
+    {id:3,name:'Sana Malik',phone:'+92 333 7788990',email:'',group:'Family'},
+    {id:4,name:'Usman Tariq',phone:'+92 345 2233445',email:'usman@example.com',group:'Work'}
+  ];
+  var contacts=sample.slice();
+  try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(Array.isArray(p))contacts=p}}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(contacts))}catch(e){}}
+
+  /* ---------- router ---------- */
+  var routes=['home','contacts','add','login','signup'];
+  function route(){
+    var r=(location.hash||'').replace('#','');
+    if(routes.indexOf(r)<0)r='login';
+    document.querySelectorAll('[data-view]').forEach(function(s){s.hidden=s.dataset.view!==r});
+    document.querySelectorAll('[data-route]').forEach(function(a){
+      var on=a.dataset.route===r;a.classList.toggle('active',on);
+      if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+    });
+    $('menu').classList.remove('open');$('burger').setAttribute('aria-expanded','false');
+    if(r==='home')renderStats();
+    if(r==='contacts')renderList();
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',route);
+
+  $('burger').addEventListener('click',function(){
+    var open=$('menu').classList.toggle('open');this.setAttribute('aria-expanded',open);
+  });
+
+  /* ---------- auth UI ---------- */
+  function renderAuth(){
+    $('chipWrap').hidden=!me;
+    if(me)$('chip').textContent='Hi, '+me;
+    var l=$('loginLink');
+    l.textContent=me?'Logout':'Login';
+  }
+  $('loginLink').addEventListener('click',function(ev){
+    if(me){ev.preventDefault();me=null;renderAuth();location.hash='#login'}
+  });
+
+  /* ---------- show / hide password (all) ---------- */
+  document.querySelectorAll('[data-toggle]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var inp=$(btn.dataset.toggle),show=inp.type==='password';
+      inp.type=show?'text':'password';
+      btn.textContent=show?'Hide':'Show';
+      btn.setAttribute('aria-pressed',show);
+      inp.focus();
+    });
+  });
+
+  /* ---------- validators ---------- */
+  function userErr(v){
+    v=v.trim();
+    if(!v)return 'Please enter your username.';
+    if(v.length<3)return 'Username must be at least 3 characters.';
+    if(v.length>30)return 'Username must be 30 characters or fewer.';
+    if(!/^[A-Za-z0-9._-]+$/.test(v))return 'Use only letters, numbers, dots, dashes and underscores.';
+    return '';
+  }
+  function passErr(v){
+    if(!v)return 'Please enter your password.';
+    if(v.length<8)return 'Password must be at least 8 characters.';
+    if(!/[A-Za-z]/.test(v)||!/[0-9]/.test(v))return 'Password needs at least one letter and one number.';
+    return '';
+  }
+
+  /* ---------- login ---------- */
+  var lu=$('username'),lp=$('password');
+  function chkLU(){var e=userErr(lu.value);setState(lu,'username-msg',e);return !e}
+  function chkLP(){var e=passErr(lp.value);setState(lp,'password-msg',e);return !e}
+  live(lu,chkLU);live(lp,chkLP);
+  $('loginForm').addEventListener('submit',function(ev){
+    ev.preventDefault();clearBanner('loginBanner');
+    var a=chkLU(),b=chkLP();
+    if(!a||!b){banner('loginBanner','error','Please fix the highlighted fields and try again.');(a?lp:lu).focus();return}
+    var btn=$('loginBtn');btn.disabled=true;btn.textContent='Logging in...';
+    setTimeout(function(){
+      btn.disabled=false;btn.textContent='Login';
+      me=lu.value.trim();lp.value='';lp.classList.remove('valid');lu.classList.remove('valid');
+      renderAuth();location.hash='#contacts';
+    },600);
+  });
+  $('forgot').addEventListener('click',function(){
+    banner('loginBanner','info','Password reset is not connected yet. This is where the reset flow would start.');
+  });
+
+  /* ---------- sign up ---------- */
+  var su=$('su-user'),sp=$('su-pass'),sc=$('su-confirm');
+  function chkSU(){var e=userErr(su.value);setState(su,'su-user-msg',e);return !e}
+  function chkSP(){var e=passErr(sp.value);setState(sp,'su-pass-msg',e);return !e}
+  function chkSC(){var e=!sc.value?'Please confirm your password.':(sc.value!==sp.value?'Passwords do not match.':'');setState(sc,'su-confirm-msg',e);return !e}
+  live(su,chkSU);live(sp,chkSP);live(sc,chkSC);
+  sp.addEventListener('input',function(){if(sc.value)chkSC()});
+  $('signupForm').addEventListener('submit',function(ev){
+    ev.preventDefault();clearBanner('signupBanner');
+    var a=chkSU(),b=chkSP(),c=chkSC();
+    if(!a||!b||!c){banner('signupBanner','error','Please fix the highlighted fields and try again.');return}
+    var name=su.value.trim();
+    sp.value='';sc.value='';su.value='';
+    [su,sp,sc].forEach(function(i){i.classList.remove('valid')});
+    banner('loginBanner','success','Account created for '+name+'. You can log in now.');
+    lu.value=name;location.hash='#login';
+  });
+
+  /* ---------- contacts ---------- */
+  function renderStats(){
+    $('statTotal').textContent=contacts.length;
+    $('statFav').textContent=contacts.filter(function(c){return c.group==='Family'}).length;
+    $('statWork').textContent=contacts.filter(function(c){return c.group==='Work'}).length;
+  }
+  function renderList(){
+    var q=$('search').value.trim().toLowerCase();
+    var items=contacts.filter(function(c){
+      return !q||(c.name+' '+c.phone+' '+c.email).toLowerCase().indexOf(q)>-1;
+    });
+    $('countText').textContent=items.length+' of '+contacts.length+' contacts';
+    if(!items.length){$('list').innerHTML='<p class="empty" style="grid-column:1/-1">'+(contacts.length?'No contacts match your search.':'No contacts yet. Add your first one!')+'</p>';return}
+    $('list').innerHTML=items.map(function(c){
+      var ini=c.name.split(/\s+/).slice(0,2).map(function(w){return w[0]}).join('').toUpperCase();
+      return '<article class="person"><div class="ini" aria-hidden="true">'+esc(ini)+'</div><div><h3>'+esc(c.name)+'</h3><p>'+esc(c.phone)+'</p>'+(c.email?'<p>'+esc(c.email)+'</p>':'')+'<span class="tag">'+esc(c.group)+'</span></div><button class="del" data-id="'+c.id+'" aria-label="Delete '+esc(c.name)+'" title="Delete">&times;</button></article>';
+    }).join('');
+  }
+  $('search').addEventListener('input',renderList);
+  $('list').addEventListener('click',function(ev){
+    var b=ev.target.closest('.del');if(!b)return;
+    var id=+b.dataset.id;contacts=contacts.filter(function(c){return c.id!==id});save();renderList();
+  });
+
+  var cn=$('c-name'),cp=$('c-phone'),ce=$('c-email');
+  function chkCN(){var v=cn.value.trim(),e=!v?'Please enter a name.':(v.length<2?'Name is too short.':'');setState(cn,'c-name-msg',e);return !e}
+  function chkCP(){var v=cp.value.trim(),d=v.replace(/\D/g,''),e=!v?'Please enter a phone number.':(!/^[0-9+\s()-]+$/.test(v)||d.length<7||d.length>15?'Enter a valid phone number (7 to 15 digits).':'');setState(cp,'c-phone-msg',e);return !e}
+  function chkCE(){var v=ce.value.trim(),e=v&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)?'Enter a valid email address.':'';setState(ce,'c-email-msg',e);return !e}
+  live(cn,chkCN);live(cp,chkCP);live(ce,chkCE);
+  $('addForm').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var a=chkCN(),b=chkCP(),c=chkCE();
+    if(!a||!b||!c){(!a?cn:!b?cp:ce).focus();return}
+    var id=contacts.reduce(function(m,c){return Math.max(m,c.id)},0)+1;
+    contacts.unshift({id:id,name:cn.value.trim(),phone:cp.value.trim(),email:ce.value.trim(),group:$('c-group').value});
+    save();
+    cn.value='';cp.value='';ce.value='';
+    [cn,cp,ce].forEach(function(i){i.classList.remove('valid')});
+    $('search').value='';
+    location.hash='#contacts';
+  });
+
+  renderAuth();route();
+})();
+</script>
+
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
